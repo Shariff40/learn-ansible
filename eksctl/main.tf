@@ -88,26 +88,26 @@ resource "terraform_data" "cluster_create" {
   }
 
   provisioner "remote-exec" {
-  inline = [
-    "set -e",
+    inline = [
+      "set -e",
 
-    "echo 'Waiting for cloud-init...'",
-    "sudo cloud-init status --wait",
+      "echo 'Waiting for cloud-init...'",
+      "sudo cloud-init status --wait",
 
-    "echo 'Checking AWS credentials...'",
-    "aws sts get-caller-identity",
+      "echo 'Checking AWS credentials...'",
+      "aws sts get-caller-identity",
 
-    "echo 'Checking eksctl...'",
-    "eksctl version",
+      "echo 'Checking eksctl...'",
+      "eksctl version",
 
-    "echo 'Checking kubectl...'",
-    "kubectl version --client",
+      "echo 'Checking kubectl...'",
+      "kubectl version --client",
 
-    "echo 'Checking eks.yaml file...'",
-    "ls -l ${local.eks_yaml}",
+      "echo 'Checking eks.yaml file...'",
+      "ls -l ${local.eks_yaml}",
 
-    "echo 'Creating EKS cluster...'",
-    "eksctl create cluster -f ${local.eks_yaml}"
-  ]
-}
+      "echo 'Creating EKS cluster...'",
+      "eksctl create cluster -f ${local.eks_yaml}"
+    ]
+  }
 }
