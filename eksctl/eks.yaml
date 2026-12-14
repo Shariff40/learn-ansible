@@ -7,7 +7,6 @@ metadata:
 
 managedNodeGroups:
   - name: roboshop-dev
-    spot: true
     instanceTypes:
       - m5.large
       - m5a.large
