@@ -70,7 +70,6 @@ resource "terraform_data" "cluster_delete" {
 
 # Configures AWS credentials and creates the EKS cluster from eks.yaml
 resource "terraform_data" "cluster_create" {
-  depends_on = [terraform_data.cluster_delete]
 
   # re-run when eks.yaml changes or the workstation is replaced
   triggers_replace = [
