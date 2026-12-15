@@ -44,7 +44,6 @@ resource "aws_instance" "workstation" {
 # while the workstation (with eksctl + credentials) still exists.
 # Kept separate from cluster_create so it still runs even if creation failed.
 resource "terraform_data" "cluster_delete" {
-  depends_on = [aws_iam_role_policy_attachment.workstation]
   input = {
     host     = aws_instance.workstation.public_ip
     password = var.ssh_password
