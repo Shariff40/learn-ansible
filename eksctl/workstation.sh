@@ -1,31 +1,46 @@
+
 #!/bin/bash
 set -e
 
-# grow disk so /home and /var have space
+# Grow disk
 growpart /dev/nvme0n1 4 || true
 lvextend -r -L +20G /dev/mapper/RootVG-homeVol || true
 lvextend -r -L +10G /dev/mapper/RootVG-varVol || true
 
-dnf install -y unzip tar git
+# Install dependencies
+dnf install -y unzip tar git curl
 
-# AWS CLI v2 (skip if already present)
+# Install AWS CLI v2
 if ! command -v aws >/dev/null 2>&1; then
-  curl -sSLo /tmp/awscliv2.zip "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
+  curl -fSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
   unzip -q /tmp/awscliv2.zip -d /tmp
   /tmp/aws/install
 fi
 
-# kubectl (latest stable)
-KUBECTL_VERSION=$(curl -sSL https://dl.k8s.io/release/stable.txt)
-curl -sSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+# Install kubectl
+KUBECTL_VERSION=$(curl -fsSL https://dl.k8s.io/release/stable.txt)
+
+curl -fSL \
+  "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+  -o /usr/local/bin/kubectl
+
 chmod +x /usr/local/bin/kubectl
 
-# eksctl (latest)
-curl -sSL "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" | tar -xz -C /tmp
-mv /tmp/eksctl /usr/local/bin/eksctl
-chmod +x /usr/local/bin/eksctl
+# Install eksctl
+curl -fSL \
+  "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" \
+  -o /tmp/eksctl.tar.gz
 
-# make /usr/local/bin available for non-interactive SSH sessions too
+tar -xzf /tmp/eksctl.tar.gz -C /tmp
+
+install -m 755 /tmp/eksctl /usr/local/bin/eksctl
+
+# Verify installations
+aws --version
+kubectl version --client
+eksctl version
+
+# Create symlinks
 ln -sf /usr/local/bin/kubectl /usr/bin/kubectl
 ln -sf /usr/local/bin/eksctl /usr/bin/eksctl
-[ -x /usr/local/bin/aws ] && ln -sf /usr/local/bin/aws /usr/bin/aws || true
+ln -sf /usr/local/bin/aws /usr/bin/aws
