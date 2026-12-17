@@ -87,17 +87,29 @@ resource "terraform_data" "cluster_create" {
     destination = local.eks_yaml
   }
 
-  provisioner "remote-exec" {
+    provisioner "remote-exec" {
     inline = [
       "set -e",
-      "echo 'waiting for user_data (tool installation) to finish...'",
-      "sudo cloud-init status --wait > /dev/null",
-      "aws configure set aws_access_key_id ${local.aws_access_key}",
-      "aws configure set aws_secret_access_key ${local.aws_secret_key}",
+
+      "echo 'STEP 1: Waiting for cloud-init'",
+      "sudo cloud-init status --wait",
+
+      "echo 'STEP 2: Configuring AWS credentials'",
+      "aws configure set aws_access_key_id '${local.aws_access_key}'",
+      "aws configure set aws_secret_access_key '${local.aws_secret_key}'",
       "aws configure set region us-east-1",
+
+      "echo 'STEP 3: Checking AWS identity'",
       "aws sts get-caller-identity",
-      "eksctl version && kubectl version --client",
+
+      "echo 'STEP 4: Checking tool versions'",
+      "eksctl version",
+      "kubectl version --client",
+
+      "echo 'STEP 5: Creating EKS cluster'",
       "eksctl create cluster -f ${local.eks_yaml}",
+
+      "echo 'STEP 6: Checking Kubernetes nodes'",
       "kubectl get nodes",
     ]
   }
