@@ -25,7 +25,6 @@ resource "aws_instance" "workstation" {
   instance_type          = "t3.micro"
   vpc_security_group_ids = [aws_security_group.workstation.id]
 
-
   # installs aws cli, kubectl, eksctl
   user_data                   = file("${path.module}/workstation.sh")
   user_data_replace_on_change = true
@@ -68,6 +67,7 @@ resource "terraform_data" "cluster_delete" {
 
 # Configures AWS credentials and creates the EKS cluster from eks.yaml
 resource "terraform_data" "cluster_create" {
+  depends_on = [terraform_data.cluster_delete]
 
   # re-run when eks.yaml changes or the workstation is replaced
   triggers_replace = [
@@ -90,24 +90,15 @@ resource "terraform_data" "cluster_create" {
   provisioner "remote-exec" {
     inline = [
       "set -e",
-
-      "echo 'Waiting for cloud-init...'",
-      "sudo cloud-init status --wait",
-
-      "echo 'Checking AWS credentials...'",
+      "echo 'waiting for user_data (tool installation) to finish...'",
+      "sudo cloud-init status --wait > /dev/null",
+      "aws configure set aws_access_key_id ${local.aws_access_key}",
+      "aws configure set aws_secret_access_key ${local.aws_secret_key}",
+      "aws configure set region us-east-1",
       "aws sts get-caller-identity",
-
-      "echo 'Checking eksctl...'",
-      "eksctl version",
-
-      "echo 'Checking kubectl...'",
-      "kubectl version --client",
-
-      "echo 'Checking eks.yaml file...'",
-      "ls -l ${local.eks_yaml}",
-
-      "echo 'Creating EKS cluster...'",
-      "eksctl create cluster -f ${local.eks_yaml}"
+      "eksctl version && kubectl version --client",
+      "eksctl create cluster -f ${local.eks_yaml}",
+      "kubectl get nodes",
     ]
   }
 }
