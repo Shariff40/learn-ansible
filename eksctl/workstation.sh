@@ -14,7 +14,8 @@ dnf install -y unzip tar git curl
 if ! command -v aws >/dev/null 2>&1; then
   curl -fSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
   unzip -q /tmp/awscliv2.zip -d /tmp
-  /tmp/aws/install
+  /tmp/aws/install --update
+  
 fi
 
 # Install kubectl
