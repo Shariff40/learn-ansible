@@ -2,6 +2,8 @@ resource "aws_security_group" "workstation" {
   name        = local.common_tags.Name
   description = "eksctl workstation"
 
+  vpc_id = data.aws_vpc.default.id
+
   ingress {
     description = "SSH from my IP"
     from_port   = 22
@@ -19,6 +21,8 @@ resource "aws_security_group" "workstation" {
 
   tags = local.common_tags
 }
+
+
 
 resource "aws_instance" "workstation" {
   ami                    = local.ami_id
@@ -42,32 +46,32 @@ resource "aws_instance" "workstation" {
 # It depends on the instance, so on "terraform destroy" this is destroyed first,
 # while the workstation (with eksctl + credentials) still exists.
 # Kept separate from cluster_create so it still runs even if creation failed.
-resource "terraform_data" "cluster_delete" {
-  input = {
-    host     = aws_instance.workstation.public_ip
-    password = var.ssh_password
-    eks_yaml = local.eks_yaml
-  }
+# resource "terraform_data" "cluster_delete" {
+#   input = {
+#     host     = aws_instance.workstation.public_ip
+#     password = var.ssh_password
+#     eks_yaml = local.eks_yaml
+#   }
 
-  provisioner "remote-exec" {
-    when = destroy
-    inline = [
-      # same file used for create; if this fails, destroy stops and the workstation is kept
-      "eksctl delete cluster -f ${self.input.eks_yaml} --disable-nodegroup-eviction --wait",
-    ]
+#   provisioner "remote-exec" {
+#     when = destroy
+#     inline = [
+#       # same file used for create; if this fails, destroy stops and the workstation is kept
+#       "eksctl delete cluster -f ${self.input.eks_yaml} --disable-nodegroup-eviction --wait",
+#     ]
 
-    connection {
-      type     = "ssh"
-      user     = "ec2-user"
-      password = self.input.password
-      host     = self.input.host
-    }
-  }
-}
+#     connection {
+#       type     = "ssh"
+#       user     = "ec2-user"
+#       password = self.input.password
+#       host     = self.input.host
+#     }
+#   }
+# }
 
 # Configures AWS credentials and creates the EKS cluster from eks.yaml
 resource "terraform_data" "cluster_create" {
-  depends_on = [terraform_data.cluster_delete]
+  # depends_on = [terraform_data.cluster_delete]
 
   # re-run when eks.yaml changes or the workstation is replaced
   triggers_replace = [
@@ -89,7 +93,7 @@ resource "terraform_data" "cluster_create" {
 
     provisioner "remote-exec" {
     inline = [
-      "set -e",
+      "set -ex",
 
       "echo 'STEP 1: Waiting for cloud-init'",
       "sudo cloud-init status --wait",
@@ -113,4 +117,7 @@ resource "terraform_data" "cluster_create" {
       "kubectl get nodes",
     ]
   }
+}
+data "aws_vpc" "default" {
+  default = true
 }
