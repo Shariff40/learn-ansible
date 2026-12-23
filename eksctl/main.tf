@@ -25,11 +25,13 @@ resource "aws_security_group" "workstation" {
 
 
 resource "aws_instance" "workstation" {
-  ami                    = local.ami_id
-  instance_type          = "t3.micro"
+  ami                         = local.ami_id
+  instance_type               = "t3.micro"
+  subnet_id                   = "subnet-07ec92e50f2fb721e"
+  associate_public_ip_address = true
+
   vpc_security_group_ids = [aws_security_group.workstation.id]
 
-  # installs aws cli, kubectl, eksctl
   user_data                   = file("${path.module}/workstation.sh")
   user_data_replace_on_change = true
 
@@ -91,7 +93,7 @@ resource "terraform_data" "cluster_create" {
     destination = local.eks_yaml
   }
 
-    provisioner "remote-exec" {
+  provisioner "remote-exec" {
     inline = [
       "set -ex",
 
