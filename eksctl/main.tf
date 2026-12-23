@@ -27,7 +27,7 @@ resource "aws_instance" "workstation" {
   ami           = local.ami_id
   instance_type = "t3.micro"
 
-  subnet_id              = "subnet-036e24e557ebc7bbe""
+  subnet_id              = "subnet-036e24e557ebc7bbe"
   vpc_security_group_ids = [aws_security_group.workstation.id]
 
   associate_public_ip_address = true
