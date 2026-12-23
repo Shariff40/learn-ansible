@@ -2,8 +2,6 @@ resource "aws_security_group" "workstation" {
   name        = local.common_tags.Name
   description = "eksctl workstation"
 
-  vpc_id = data.aws_vpc.roboshop.id
-
   ingress {
     description = "SSH from my IP"
     from_port   = 22
@@ -22,16 +20,12 @@ resource "aws_security_group" "workstation" {
   tags = local.common_tags
 }
 
-
-
 resource "aws_instance" "workstation" {
-  ami                         = local.ami_id
-  instance_type               = "t3.micro"
-  subnet_id                   = "subnet-07ec92e50f2fb721e"
-  associate_public_ip_address = true
-
+  ami                    = local.ami_id
+  instance_type          = "t3.micro"
   vpc_security_group_ids = [aws_security_group.workstation.id]
 
+  # installs aws cli, kubectl, eksctl
   user_data                   = file("${path.module}/workstation.sh")
   user_data_replace_on_change = true
 
@@ -44,7 +38,7 @@ resource "aws_instance" "workstation" {
   tags = local.common_tags
 }
 
-#  Deletes the EKS cluster BEFORE the workstation is terminated.
+# Deletes the EKS cluster BEFORE the workstation is terminated.
 # It depends on the instance, so on "terraform destroy" this is destroyed first,
 # while the workstation (with eksctl + credentials) still exists.
 # Kept separate from cluster_create so it still runs even if creation failed.
@@ -53,7 +47,6 @@ resource "terraform_data" "cluster_delete" {
     host     = aws_instance.workstation.public_ip
     password = var.ssh_password
     eks_yaml = local.eks_yaml
-    depends_on = [aws_instance.workstation]
   }
 
   provisioner "remote-exec" {
@@ -74,7 +67,7 @@ resource "terraform_data" "cluster_delete" {
 
 # Configures AWS credentials and creates the EKS cluster from eks.yaml
 resource "terraform_data" "cluster_create" {
-  # depends_on = [terraform_data.cluster_delete]
+  depends_on = [terraform_data.cluster_delete]
 
   # re-run when eks.yaml changes or the workstation is replaced
   triggers_replace = [
@@ -96,31 +89,16 @@ resource "terraform_data" "cluster_create" {
 
   provisioner "remote-exec" {
     inline = [
-      "set -ex",
-
-      "echo 'STEP 1: Waiting for cloud-init'",
-      "sudo cloud-init status --wait",
-
-      "echo 'STEP 2: Configuring AWS credentials'",
-      "aws configure set aws_access_key_id '${local.aws_access_key}'",
-      "aws configure set aws_secret_access_key '${local.aws_secret_key}'",
+      "set -e",
+      "echo 'waiting for user_data (tool installation) to finish...'",
+      "sudo cloud-init status --wait > /dev/null",
+      "aws configure set aws_access_key_id ${local.aws_access_key}",
+      "aws configure set aws_secret_access_key ${local.aws_secret_key}",
       "aws configure set region us-east-1",
-
-      "echo 'STEP 3: Checking AWS identity'",
       "aws sts get-caller-identity",
-
-      "echo 'STEP 4: Checking tool versions'",
-      "eksctl version",
-      "kubectl version --client",
-
-      "echo 'STEP 5: Creating EKS cluster'",
+      "eksctl version && kubectl version --client && k9s version --short && command -v kubens",
       "eksctl create cluster -f ${local.eks_yaml}",
-
-      "echo 'STEP 6: Checking Kubernetes nodes'",
       "kubectl get nodes",
     ]
   }
-}
-data "aws_vpc" "roboshop" {
-  id = "vpc-06bf5384c97efe72f"
 }
