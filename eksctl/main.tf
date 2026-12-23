@@ -2,7 +2,7 @@ resource "aws_security_group" "workstation" {
   name        = local.common_tags.Name
   description = "eksctl workstation"
 
-  vpc_id = data.aws_vpc.default.id
+  vpc_id = data.aws_vpc.roboshop.id
 
   ingress {
     description = "SSH from my IP"
@@ -117,4 +117,7 @@ resource "terraform_data" "cluster_create" {
       "kubectl get nodes",
     ]
   }
+}
+data "aws_vpc" "roboshop" {
+  id = "vpc-06bf5384c97efe72f"
 }
