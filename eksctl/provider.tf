@@ -1,3 +1,4 @@
+
 terraform {
   required_providers {
     aws = {
@@ -10,7 +11,6 @@ terraform {
       version = "3.5.0"
     }
   }
-}
 
   backend "s3" {
     bucket       = "remote-tf-state-40"
@@ -19,7 +19,7 @@ terraform {
     encrypt      = true
     use_lockfile = true
   }
-
+}
 
 provider "aws" {
   region = "us-east-1"
