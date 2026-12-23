@@ -118,6 +118,3 @@ resource "terraform_data" "cluster_create" {
     ]
   }
 }
-data "aws_vpc" "default" {
-  default = true
-}
