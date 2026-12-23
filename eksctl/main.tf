@@ -44,32 +44,33 @@ resource "aws_instance" "workstation" {
   tags = local.common_tags
 }
 
-# Deletes the EKS cluster BEFORE the workstation is terminated.
+#  Deletes the EKS cluster BEFORE the workstation is terminated.
 # It depends on the instance, so on "terraform destroy" this is destroyed first,
 # while the workstation (with eksctl + credentials) still exists.
 # Kept separate from cluster_create so it still runs even if creation failed.
-# resource "terraform_data" "cluster_delete" {
-#   input = {
-#     host     = aws_instance.workstation.public_ip
-#     password = var.ssh_password
-#     eks_yaml = local.eks_yaml
-#   }
+resource "terraform_data" "cluster_delete" {
+  input = {
+    host     = aws_instance.workstation.public_ip
+    password = var.ssh_password
+    eks_yaml = local.eks_yaml
+    depends_on = [aws_instance.workstation]
+  }
 
-#   provisioner "remote-exec" {
-#     when = destroy
-#     inline = [
-#       # same file used for create; if this fails, destroy stops and the workstation is kept
-#       "eksctl delete cluster -f ${self.input.eks_yaml} --disable-nodegroup-eviction --wait",
-#     ]
+  provisioner "remote-exec" {
+    when = destroy
+    inline = [
+      # same file used for create; if this fails, destroy stops and the workstation is kept
+      "eksctl delete cluster -f ${self.input.eks_yaml} --disable-nodegroup-eviction --wait",
+    ]
 
-#     connection {
-#       type     = "ssh"
-#       user     = "ec2-user"
-#       password = self.input.password
-#       host     = self.input.host
-#     }
-#   }
-# }
+    connection {
+      type     = "ssh"
+      user     = "ec2-user"
+      password = self.input.password
+      host     = self.input.host
+    }
+  }
+}
 
 # Configures AWS credentials and creates the EKS cluster from eks.yaml
 resource "terraform_data" "cluster_create" {
