@@ -1,4 +1,3 @@
-
 apiVersion: eksctl.io/v1alpha5
 kind: ClusterConfig
 
@@ -16,12 +15,12 @@ vpc:
         id: subnet-00adc69bd118e320f
 
 managedNodeGroups:
-  - name: roboshop-dev
+  - name: roboshop-workers
     instanceTypes:
       - m5.large
-      - m5a.large
-      - c5.large
-      - c5a.large
-      - r5.large
-    spot: true
     desiredCapacity: 2
+    minSize: 1
+    maxSize: 2
+    privateNetworking: false
+    iam:
+      instanceRoleARN: arn:aws:iam::621016590932:role/roboshop-dev-nodegroup
